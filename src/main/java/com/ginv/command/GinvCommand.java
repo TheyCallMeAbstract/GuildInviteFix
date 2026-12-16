@@ -1,5 +1,9 @@
 package com.ginv.command;
 
+import com.ginv.data.GinvDataStore;
+import com.ginv.utils.GuildDirectory;
+import com.ginv.utils.GuildLevels;
+import com.ginv.utils.SkyBlockDetector;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -10,6 +14,7 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.chat.Component;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 import java.util.concurrent.Executors;
@@ -28,7 +33,10 @@ public class GinvCommand {
     });
     private static final Random random = new Random();
 
-    private static volatile boolean frozen = false;
+    // Starts frozen by default: nothing is sent until the user resumes (hero
+    // STOP/RESUME button or /gfreeze). The persisted "Keep queue running"
+    // policy can override the startup value via initFromSettings().
+    private static volatile boolean frozen = true;
 
     /**
      * Suggests player names from the tab list, excluding names already typed.
@@ -47,6 +55,7 @@ public class GinvCommand {
         List<String> onlineNames = connection.getOnlinePlayers().stream()
                 .map(info -> info.getProfile().name())
                 .filter(name -> !name.startsWith("!"))
+                .filter(name -> !isSelf(name, selfName()))
                 .toList();
         String[] tokens = input.split(" ", -1);
         boolean startingNewToken = input.endsWith(" ");
@@ -94,10 +103,7 @@ public class GinvCommand {
     private static int executeWithArgs(CommandContext<FabricClientCommandSource> context) {
         String raw = StringArgumentType.getString(context, "names");
 
-        Set<String> parsed = Arrays.stream(raw.split("\\s+"))
-                .map(String::trim)
-                .filter(s -> !s.isEmpty())
-                .collect(Collectors.toCollection(LinkedHashSet::new));
+        List<String> parsed = excludeSelf(parseTargets(raw));
 
         if (parsed.isEmpty()) {
             context.getSource().sendFeedback(Component.literal(
@@ -134,35 +140,174 @@ public class GinvCommand {
     }
 
     /**
+     * Splits raw input (chat greedy string or the menu's name field) into a
+     * deduplicated, order-preserving name set. Shared by {@code /ginv} and the
+     * Control tab's queue-by-name button so both parse identically.
+     */
+    public static Set<String> parseTargets(String raw) {
+        if (raw == null || raw.isBlank()) return new LinkedHashSet<>();
+        return Arrays.stream(raw.trim().split("\\s+"))
+                .filter(s -> !s.isEmpty())
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    // --- Self exclusion ---
+
+    /**
+     * Pure, headless-testable predicate: true only when both names are
+     * non-null and equal ignoring case. Independent of Minecraft.
+     */
+    static boolean isSelf(String name, @Nullable String selfName) {
+        return name != null && selfName != null && name.equalsIgnoreCase(selfName);
+    }
+
+    /**
+     * The local player's game-profile name, or {@code null} when there is no
+     * client/player yet. Never throws.
+     */
+    @Nullable
+    public static String selfName() {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft == null || minecraft.player == null) return null;
+        return minecraft.player.getGameProfile().name();
+    }
+
+    /**
+     * Order-preserving copy of {@code targets} with the local player removed.
+     * Callers use this so the player's own name can never be queued or sent.
+     */
+    public static List<String> excludeSelf(Collection<String> targets) {
+        List<String> result = new ArrayList<>();
+        String self = selfName();
+        for (String target : targets) {
+            if (!isSelf(target, self)) {
+                result.add(target);
+            }
+        }
+        return result;
+    }
+
+    /**
      * Adds targets to the shared queue and starts processing.
      * Called by all commands that need to batch-invite.
      */
     public static void queueAndSchedule(Collection<String> targets) {
-        ginvTargets.addAll(targets);
-        pendingInvites.addAll(targets);
+        Collection<String> allowed = excludeSelf(targets);
+        ginvTargets.addAll(allowed);
+        pendingInvites.addAll(allowed);
         processNext();
     }
 
     /**
+     * Queues invites for every tab-list player whose guild level is at or
+     * above {@code minLevel}. The domain half of {@code /glvl}: precondition
+     * checks, the tab scan and skip counts live here; chat and UI only render
+     * the result.
+     *
+     * <p>Skip semantics match the original command: {@code !}-prefixed NPCs
+     * and players without a team/prefix are skipped silently; a prefix
+     * without a number counts as {@code skippedNoLevel}.
+     */
+    public static LevelQueueResult queueByLevel(int minLevel) {
+        if (!SkyBlockDetector.isSkyBlock()) {
+            return LevelQueueResult.fail(LevelQueueResult.Error.NOT_SKYBLOCK);
+        }
+        ClientPacketListener connection = Minecraft.getInstance().getConnection();
+        if (connection == null) {
+            return LevelQueueResult.fail(LevelQueueResult.Error.NOT_CONNECTED);
+        }
+
+        List<String> targets = new ArrayList<>();
+        int skippedNoLevel = 0;
+        int skippedLowLevel = 0;
+        String self = selfName();
+
+        for (GuildDirectory.Entry entry : GuildDirectory.online()) {
+            if (isSelf(entry.name(), self)) {
+                continue; // never queue the local player; not counted as skipped
+            }
+            GuildLevels.LevelInfo level = entry.level();
+            if (level == null) {
+                skippedNoLevel++;
+                continue;
+            }
+            if (level.value() < minLevel) {
+                skippedLowLevel++;
+                continue;
+            }
+            targets.add(entry.name());
+        }
+
+        if (targets.isEmpty()) {
+            return new LevelQueueResult(LevelQueueResult.Error.NO_MATCHES, 0,
+                    skippedNoLevel, skippedLowLevel);
+        }
+
+        queueAndSchedule(targets);
+        return new LevelQueueResult(LevelQueueResult.Error.NONE, targets.size(),
+                skippedNoLevel, skippedLowLevel);
+    }
+
+    /**
      * Processes the next invite in the queue.
-     * Chains itself with a random delay until the queue is empty or frozen.
+     * Chains itself with a random delay (from persisted settings) until the queue
+     * is empty or frozen. Names blocked by the whitelist/blacklist settings are
+     * skipped without sending, and every sent invite is recorded in the store.
      */
     private static void processNext() {
         if (pendingInvites.isEmpty()) return;
         scheduler.schedule(() -> {
             if (frozen) return; // will be resumed by toggleFreeze()
-            String name = pendingInvites.poll();
-            if (name != null) {
-                ClientPacketListener connection = Minecraft.getInstance().getConnection();
-                if (connection != null) {
-                    connection.sendCommand("guild invite " + name);
+            // Peek before polling: if the client connection is momentarily
+            // unavailable (world swap / reconnect) InviteRoute.send returns
+            // false and the name must stay pending, not be dropped.
+            String name = pendingInvites.peek();
+            if (name == null) return;
+            if (!isSelf(name, selfName()) && GinvDataStore.isAllowed(name)) {
+                if (!InviteRoute.send(name)) {
+                    processNext(); // retry the same pending name after the delay
+                    return;
                 }
+                GinvDataStore.recordInvite(name);
             }
+            pendingInvites.poll();
             processNext();
-        }, 220 + random.nextInt(501), TimeUnit.MILLISECONDS);
+        }, nextDelayMs(), TimeUnit.MILLISECONDS);
+    }
+
+    /**
+     * Delay for the next send: uniform random in [min, max] from persisted
+     * settings (defaults 220-720 ms, the mod's original behaviour).
+     */
+    private static long nextDelayMs() {
+        int min = GinvDataStore.minDelayMs();
+        int max = GinvDataStore.maxDelayMs();
+        if (max < min) {
+            int swap = min;
+            min = max;
+            max = swap;
+        }
+        return min + (max <= min ? 0 : random.nextInt(max - min + 1));
+    }
+
+    /**
+     * Drops a name from both the pending queue and the target set.
+     * Used by the menu's per-row remove button.
+     */
+    public static void removeFromQueue(String name) {
+        pendingInvites.removeIf(queued -> queued.equalsIgnoreCase(name));
+        ginvTargets.removeIf(target -> target.equalsIgnoreCase(name));
     }
 
     // --- Freeze control ---
+
+    /**
+     * Applies the persisted queue policy at client init: the queue starts
+     * unfrozen only when "Keep queue running" ({@code queueAutoRun}) is on.
+     */
+    public static void initFromSettings() {
+        frozen = !GinvDataStore.queueAutoRun();
+    }
 
     public static boolean isFrozen() {
         return frozen;
@@ -172,6 +317,15 @@ public class GinvCommand {
         frozen = !frozen;
         if (!frozen) {
             processNext(); // resume processing
+        }
+    }
+
+    /** Aligns the live freeze state with the persisted policy (UI switch). */
+    public static void setFrozen(boolean value) {
+        if (frozen == value) return;
+        frozen = value;
+        if (!frozen) {
+            processNext(); // resume processing immediately
         }
     }
 

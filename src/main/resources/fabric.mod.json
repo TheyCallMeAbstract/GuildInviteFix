@@ -5,14 +5,14 @@
 	"name": "GuildInviteFix",
 	"description": "A client-side Fabric mod that batch-sends guild invites to multiple players at once.",
 	"authors": [
-		"Me!"
+		"TheyCallMeAbstract"
 	],
 	"contact": {
-		"homepage": "https://fabricmc.net/",
-		"sources": "https://github.com/FabricMC/fabric-example-mod"
+		"homepage": "https://github.com/TheyCallMeAbstract/GuildInviteFix",
+		"sources": "https://github.com/TheyCallMeAbstract/GuildInviteFix"
 	},
 	"license": "CC0-1.0",
-	"icon": "assets/guildinvitefix/icon.png",
+	"icon": "assets/guildinvitefix/ginvfixicon.png",
 	"environment": "*",
 	"entrypoints": {
 		"main": [
@@ -23,9 +23,11 @@
 		]
 	},
 	"depends": {
-		"fabricloader": ">=0.19.3",
+		"fabricloader": ">=0.20.1",
 		"minecraft": "~26.2",
 		"java": ">=25",
-		"fabric-api": "*"
+		"fabric-api": "*",
+		"ldlib2": ">=26.2.2.46",
+		"fabric-language-kotlin": "*"
 	}
 }
