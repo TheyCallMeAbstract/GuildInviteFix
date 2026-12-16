@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Mod version (must match mod_version in gradle.properties, e.g. 2.0.5)'
+        description: 'Mod version (must match mod_version in gradle.properties, e.g. 2.0.5-26.2)'
         required: true
 
 permissions:
