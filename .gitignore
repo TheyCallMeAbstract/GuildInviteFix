@@ -56,3 +56,6 @@ crash-reports/
 openspec/
 thoughts/
 
+# local testing notes
+TESTING.md
+

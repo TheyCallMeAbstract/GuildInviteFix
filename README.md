@@ -7,7 +7,7 @@ A client-side Fabric mod that batch-sends guild invites to multiple players at o
 - Minecraft **26.2**
 - Fabric Loader **≥ 0.20.1**
 - **Fabric API** (required)
-- **LDLib2** (Fabric 26.2 port by [TysonTheEmber](https://git.tysontheember.dev/TysonTheEmber), required)
+- **LDLib2** — unofficial Fabric 26.2 port by [TysonTheEmber](https://git.tysontheember.dev/TysonTheEmber), version **≥ 26.2.2.46** (required)
 - **Fabric Language Kotlin** (required)
 
 ## Usage
@@ -70,10 +70,12 @@ Open the in-game menu (LDLib2 UI) as a popup over the HUD, with three tabs:
 
 ## Installation
 
-1. Install Fabric Loader for Minecraft 26.2.
-2. Download the latest release JAR from [Releases](https://github.com/TheyCallMeAbstract/GuildInviteFix/releases).
-3. Place the JAR in your `.minecraft/mods/` folder.
-4. Also install in the same folder: **Fabric API**, **LDLib2** (Fabric 26.2 port), and **Fabric Language Kotlin**.
+1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for Minecraft **26.2** and create a Fabric 26.2 profile.
+2. Download **Fabric API** from [Modrinth](https://modrinth.com/mod/fabric-api) or [CurseForge](https://www.curseforge.com/minecraft/mc-mods/fabric-api).
+3. Download **Fabric Language Kotlin** from [Modrinth](https://modrinth.com/mod/fabric-language-kotlin) or [CurseForge](https://www.curseforge.com/minecraft/mc-mods/fabric-language-kotlin).
+4. Download `ldlib2-fabric-26.2-26.2.2.46.jar` (or a newer 26.2 build) from the unofficial [LDLib2 releases](https://git.tysontheember.dev/TysonTheEmber/LDLib2/releases) page.
+5. Download `guildinvitefix-2.0.5.jar` from [GitHub Releases](https://github.com/TheyCallMeAbstract/GuildInviteFix/releases).
+6. Place all four mod JARs in your `.minecraft/mods/` folder and launch the Fabric 26.2 profile.
 
 ## Building from source
 
@@ -84,36 +86,7 @@ Requirements: **JDK 25**.
 ```
 
 LDLib2 resolves from the port author's public Maven repository, which needs no
-credentials. See [CREDITS.md](CREDITS.md) for credits and the verified artifact checksum.
-
-## Testing
-
-Two layers:
-
-- **JUnit (headless, runs with `./gradlew build`)** targets string parsing.
-  Run alone with `./gradlew test`.
-- **GUI suite (LDLib2 uitest scenarios)**
-  Menu-open regression, tab structure.
-  Control-flow over the mock invite route.
-  Pop-out stability + re-dock.
-  Column alignment, gap and symmetry checks & more...
-
-```bash
-# headless tests only
-./gradlew test
-
-# full GUI suite (launches a dev client, needs a display)
-./gradlew runClient -PldTest=mod:guildinvitefix
-```
-
-The report and screenshots land in `build/reports/lduitest/`:
-`report.json`, and one PNG per `.screenshot()` step, plus one for any failed step under
-`screenshots/<scenario>/<step>_<label>.png`.
-Optional flags: `-PldTestHeadless` (synthetic input, hidden window),
-`-PldTestGuiScale=<n>`, `-PldTestWindow=<WxH>`, `-PldTestKeepOpen`.
-Selection grammar: `all`, `<name>`, `a,b,c`, `group:guildinvitefix`,
-`tag:ui`, `mod:guildinvitefix`, `regex:<pattern>`.
-
+credentials. See [CREDITS.md](CREDITS.md) for credits and artifact verification.
 
 ## Troubleshooting
 
@@ -121,11 +94,6 @@ Selection grammar: `all`, `<name>`, `a,b,c`, `group:guildinvitefix`,
   the version pinned in `gradle.properties` (`ldlib2_version`) is not
   available from the port author's Maven repository or `mavenLocal()`. Update
   `ldlib2_version`, or publish a local LDLib2 build.
-- **`Selection '...' matched no scenarios`**  the run aborts before any
-  screenshot is taken. Check the expression against the grammar above;
-  `mod:<id>` matches the scenario's *package* (needs a `.guildinvitefix.`
-  segment), `group:` matches the annotation group, and a bare term is an
-  annotation name (`menu_open_regression`, …).
 
 ## License
 

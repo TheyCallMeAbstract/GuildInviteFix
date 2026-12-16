@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [2.0.5] - 2026-12-16
+
+Minecraft 26.2 port.
 
 ### Changed
 - Ported the released 2.0.4 sources to Minecraft 26.2 with Fabric Loader 0.20.1, Fabric API 0.161.2+26.2 and Loom 1.20.2
@@ -10,6 +12,9 @@
 - Dropped Architectury API and YACL
 - Bumped the Gradle wrapper to 9.9.4
 - Documented credits and the verified artifact checksums in `CREDITS.md`
+
+### Fixed
+- Menu opening and closing now use the Minecraft 26.2 screen API
 
 ## [1.0.0] - 2026-07-31
 

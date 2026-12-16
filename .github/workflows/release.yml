@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Mod version (e.g. 1.0.0)'
+        description: 'Mod version (must match mod_version in gradle.properties, e.g. 2.0.5)'
         required: true
 
 permissions:
@@ -24,8 +24,18 @@ jobs:
         run: |
           MOD_VERSION=$(grep 'mod_version=' gradle.properties | cut -d'=' -f2 | xargs)
           MC_VERSION=$(grep 'minecraft_version=' gradle.properties | cut -d'=' -f2 | xargs)
+          LDLIB2_VERSION=$(grep 'ldlib2_version=' gradle.properties | cut -d'=' -f2 | xargs)
           echo "mod_version=$MOD_VERSION" >> $GITHUB_OUTPUT
           echo "minecraft_version=$MC_VERSION" >> $GITHUB_OUTPUT
+          echo "ldlib2_version=$LDLIB2_VERSION" >> $GITHUB_OUTPUT
+
+      - name: Verify requested version matches gradle.properties
+        run: |
+          if [ "${{ inputs.version }}" != "${{ steps.versions.outputs.mod_version }}" ]; then
+            echo "::error::Requested version '${{ inputs.version }}' does not match mod_version '${{ steps.versions.outputs.mod_version }}' in gradle.properties."
+            echo "Bump mod_version first, or dispatch with '${{ steps.versions.outputs.mod_version }}'."
+            exit 1
+          fi
 
       - name: Setup Java
         uses: actions/setup-java@v5
@@ -66,14 +76,35 @@ jobs:
           body: |
             ## GuildInviteFix ${{ inputs.version }}
 
+            Batch-send guild invites to multiple players at once.
+
             **Minecraft:** ${{ steps.versions.outputs.minecraft_version }}
-            **Mod Loader:** Fabric
+            **Mod Loader:** Fabric (client-side)
 
             ### Installation
-            1. Install Fabric Loader for Minecraft ${{ steps.versions.outputs.minecraft_version }}
-            2. Download the JAR from this release
-            3. Place in `.minecraft/mods/` folder
-            4. Install Fabric API
+
+            This mod needs three other mods installed alongside it. Place all four
+            JARs in your `.minecraft/mods/` folder and launch the Fabric profile.
+
+            1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for
+               Minecraft ${{ steps.versions.outputs.minecraft_version }}.
+            2. **Fabric API** — [Modrinth](https://modrinth.com/mod/fabric-api) or
+               [CurseForge](https://www.curseforge.com/minecraft/mc-mods/fabric-api)
+            3. **Fabric Language Kotlin** — [Modrinth](https://modrinth.com/mod/fabric-language-kotlin) or
+               [CurseForge](https://www.curseforge.com/minecraft/mc-mods/fabric-language-kotlin)
+            4. **LDLib2** (unofficial Fabric ${{ steps.versions.outputs.minecraft_version }} port,
+               version ${{ steps.versions.outputs.ldlib2_version }} or newer) —
+               [download from the port author's releases page](https://git.tysontheember.dev/TysonTheEmber/LDLib2/releases)
+            5. **GuildInviteFix** — the JAR attached to this release.
+
+            ### Getting started
+
+            - `/ginv <player> [player...]` — queue invites by name
+            - `/glvl <level>` — invite everyone in the tab list at or above a guild level
+            - `/gfreeze` — pause/resume the invite queue (the mod starts paused)
+            - `/gmenu` — open the in-game menu
+
+            Full documentation is in the [README](https://github.com/TheyCallMeAbstract/GuildInviteFix#readme).
           files: |
             ${{ steps.find-jar.outputs.jar_file }}
           draft: false
