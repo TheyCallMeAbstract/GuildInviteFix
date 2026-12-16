@@ -1998,13 +1998,19 @@ public class GinvMenuScreen extends ModularUIScreen {
     private static void popOut(Label feedbackLabel, UIElement panel) {
         Minecraft mc = Minecraft.getInstance();
 
-        // A second GLFW window cannot be created while the game window is
-        // fullscreen on some platforms, so drop to windowed first, then open.
-        // The game stays windowed afterwards — the menu window is meant to sit
-        // alongside it, and silently re-fullscreening on close would be jarring.
-        if (mc.getWindow().isFullscreen()) {
-            mc.getWindow().toggleFullScreen();
-        }
+        // A second OS window cannot be created while the game window is in
+        // exclusive fullscreen on some platforms, so drop to windowed first,
+        // then open. The game stays windowed afterwards — the menu window is
+        // meant to sit alongside it, and silently re-fullscreening on close
+        // would be jarring.
+        //
+        // 26.3 has no isFullscreen()/toggleFullScreen(): the request flag and
+        // its applier are separate. Setting the request to false is a no-op
+        // when already windowed, and applying it immediately (we are on the
+        // render thread here) covers both exclusive and borderless fullscreen
+        // instead of leaving the loop to do it a frame later.
+        mc.getWindow().setFullscreen(false);
+        mc.getWindow().updateFullscreenIfChanged();
 
         // Freeze the live screen's scale (× its GUI scale) for the windowed
         // rebuild before buildLayout replaces uiScaleContext — see

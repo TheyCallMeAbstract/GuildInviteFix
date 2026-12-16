@@ -16,7 +16,7 @@ import com.lowdragmc.lowdraglib2.uitest.input.Keys;
  * alive for 12 ticks and assert the instance identity never changes (a
  * rebuild storm replaces {@link GinvMenuWindow#active()} — that is the bug
  * this catches), capture the window's own surface, then click re-dock
- * through the window's real GLFW dispatch path and assert the menu comes
+ * through the window's real OS event dispatch path and assert the menu comes
  * back as a screen.
  *
  * <p>If the window never opens, {@code waitUntil} times out with a

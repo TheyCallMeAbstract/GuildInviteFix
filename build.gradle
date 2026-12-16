@@ -6,14 +6,14 @@ version = project.mod_version
 group = project.maven_group
 
 repositories {
-	// Escape hatch: build the LDLib2 26.2 port locally and run
+	// Escape hatch: build the LDLib2 26.3 port locally and run
 	// `./gradlew publishToMavenLocal` in that project (see README).
 	mavenLocal()
 
 	// JUnit (test source set only)
 	mavenCentral()
 
-	// LDLib2 Fabric 26.2 port, published on the port author's public Forgejo
+	// LDLib2 Fabric 26.3 port, published on the port author's public Forgejo
 	// Maven. Public downloads need no credentials — no tokens, gradle
 	// properties, env vars or CI secrets involved.
 	maven {
@@ -30,11 +30,11 @@ dependencies {
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
-	// LDLib2 UI framework (Fabric 26.2 port by TysonTheEmber)
+	// LDLib2 UI framework (Fabric 26.3 port by TysonTheEmber)
 	// Note: this Loom generation (no-remap, unobfuscated MC) has no mod*
 	// configurations — plain `implementation` puts deps on the runClient
 	// classpath where Loom auto-detects fabric.mod.json jars as mods.
-	implementation "com.lowdragmc.ldlib2:ldlib2-fabric-26.2:${project.ldlib2_version}"
+	implementation "com.lowdragmc.ldlib2:ldlib2-fabric-26.3:${project.ldlib2_version}"
 	// LDLib2's nested taffy jar is not visible to Gradle's compile classpath;
 	// the identical 1.1.5 artifact is published on Maven Central.
 	implementation "dev.vfyjxf:taffy:1.1.5"

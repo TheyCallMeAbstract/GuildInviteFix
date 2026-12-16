@@ -91,27 +91,27 @@ jobs:
 
             ### What's changed in ${{ inputs.version }}
 
-            This release ports GuildInviteFix from Minecraft 26.1.2 to Minecraft
-            ${{ steps.versions.outputs.minecraft_version }} and migrates its dependencies:
+            This release ports GuildInviteFix from Minecraft 26.2 to Minecraft
+            ${{ steps.versions.outputs.minecraft_version }} and updates its dependencies:
 
-            - **Minecraft ${{ steps.versions.outputs.minecraft_version }}** — updated Fabric
+            - **Minecraft ${{ steps.versions.outputs.minecraft_version }}:** updated Fabric
               Loader (${{ steps.versions.outputs.loader_version }}), Loom
               (${{ steps.versions.outputs.loom_version }}) and Fabric API
               (${{ steps.versions.outputs.fabric_api_version }}).
-            - **New LDLib2 source** — now uses the **unofficial Fabric
+            - **LDLib2:** updated to the **unofficial Fabric
               ${{ steps.versions.outputs.minecraft_version }} port of LDLib2 by
               TysonTheEmber** (`${{ steps.versions.outputs.ldlib2_version }}`), downloaded
               from the [port author's releases](https://git.tysontheember.dev/TysonTheEmber/LDLib2/releases).
-              The previous release shipped a different `ldlib2-Architectury` build;
-              upstream LDLib2 is by KilaBash. Remove any older LDLib2 JAR before
-              installing this one.
-            - **Architectury API and YACL dropped** — the unofficial LDLib2 port does not
-              need them, so only four mods are required now.
-            - **Fabric Language Kotlin** updated to
+              The Minecraft 26.2 build will not load on
+              ${{ steps.versions.outputs.minecraft_version }}; replace it. Upstream LDLib2
+              is by KilaBash. Remove any older LDLib2 JAR before installing this one.
+            - **Fabric Language Kotlin:** version
               ${{ steps.versions.outputs.fabric_language_kotlin_version }}.
-            - **Fixed** — opening and closing the in-game menu now uses the Minecraft
-              ${{ steps.versions.outputs.minecraft_version }} screen API.
-            - **Gradle wrapper** bumped to 9.9.4.
+            - **Fixed:** menu window input and fullscreen handling now use the Minecraft
+              ${{ steps.versions.outputs.minecraft_version }} window API.
+
+            Only four mods are required: this one, Fabric API, Fabric Language
+            Kotlin and LDLib2.
 
             ### Installation
 
@@ -120,21 +120,21 @@ jobs:
 
             1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for
                Minecraft ${{ steps.versions.outputs.minecraft_version }}.
-            2. **Fabric API** — [Modrinth](https://modrinth.com/mod/fabric-api) or
+            2. **Fabric API:** [Modrinth](https://modrinth.com/mod/fabric-api) or
                [CurseForge](https://www.curseforge.com/minecraft/mc-mods/fabric-api)
-            3. **Fabric Language Kotlin** — [Modrinth](https://modrinth.com/mod/fabric-language-kotlin) or
+            3. **Fabric Language Kotlin:** [Modrinth](https://modrinth.com/mod/fabric-language-kotlin) or
                [CurseForge](https://www.curseforge.com/minecraft/mc-mods/fabric-language-kotlin)
             4. **LDLib2** (unofficial Fabric ${{ steps.versions.outputs.minecraft_version }} port,
-               version ${{ steps.versions.outputs.ldlib2_version }} or newer) —
+               version ${{ steps.versions.outputs.ldlib2_version }} or newer):
                [download from the port author's releases page](https://git.tysontheember.dev/TysonTheEmber/LDLib2/releases)
-            5. **GuildInviteFix** — the JAR attached to this release.
+            5. **GuildInviteFix:** the JAR attached to this release.
 
             ### Getting started
 
-            - `/ginv <player> [player...]` — queue invites by name
-            - `/glvl <level>` — invite everyone in the tab list at or above a guild level
-            - `/gfreeze` — pause/resume the invite queue (the mod starts paused)
-            - `/gmenu` — open the in-game menu
+            - `/ginv <player> [player...]`: queue invites by name
+            - `/glvl <level>`: invite everyone in the tab list at or above a guild level
+            - `/gfreeze`: pause/resume the invite queue (the mod starts paused)
+            - `/gmenu`: open the in-game menu
 
             Full documentation is in the [README](https://github.com/TheyCallMeAbstract/GuildInviteFix#readme).
           files: |

@@ -5,7 +5,8 @@ import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.TextField;
 import com.lowdragmc.lowdraglib2.gui.ui.window.ModularUIWindow;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
+import org.lwjgl.sdl.SDLKeycode;
+import org.lwjgl.sdl.SDLMouse;
 
 /**
  * The menu's operating-system window.
@@ -234,16 +235,20 @@ public class GinvMenuWindow extends ModularUIWindow {
      */
     @Override
     protected void handleEvent(OsWindowEvent event) {
+        // SDL-based event values (1.21.11/Minecraft 26.3 dropped GLFW): the
+        // button is the SDL button index and action is 1=press, 0=release,
+        // -1=repeat — the same press/release encoding the old GLFW constants
+        // used, so only the button/key names needed porting.
         if (event instanceof OsWindowEvent.MouseButton mouse
-                && mouse.button() == GLFW.GLFW_MOUSE_BUTTON_1
-                && mouse.action() == GLFW.GLFW_RELEASE
+                && mouse.button() == SDLMouse.SDL_BUTTON_LEFT
+                && mouse.action() == 0
                 && swallowNextRelease) {
             swallowNextRelease = false;
             return;
         }
         if (event instanceof OsWindowEvent.Key key
-                && key.action() == GLFW.GLFW_PRESS
-                && key.key() == GLFW.GLFW_KEY_ESCAPE) {
+                && key.action() != 0
+                && key.keycode() == SDLKeycode.SDLK_ESCAPE) {
             var ui = getModularUI();
             if (isEditing()) {
                 // First Esc: leave the text field. Second: close.
