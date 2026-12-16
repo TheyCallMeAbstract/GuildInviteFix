@@ -73,7 +73,7 @@ Open the in-game menu (LDLib2 UI) as a popup over the HUD, with three tabs:
 1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for Minecraft **26.2** and create a Fabric 26.2 profile.
 2. Download **Fabric API** from [Modrinth](https://modrinth.com/mod/fabric-api) or [CurseForge](https://www.curseforge.com/minecraft/mc-mods/fabric-api).
 3. Download **Fabric Language Kotlin** from [Modrinth](https://modrinth.com/mod/fabric-language-kotlin) or [CurseForge](https://www.curseforge.com/minecraft/mc-mods/fabric-language-kotlin).
-4. Download `ldlib2-fabric-26.2-26.2.2.46.jar` (or a newer 26.2 build) from the unofficial [LDLib2 releases](https://git.tysontheember.dev/TysonTheEmber/LDLib2/releases) page.
+4. Download `ldlib2-fabric-26.2-26.2.2.46.jar` (or a newer 26.2 build) from the unofficial port of LDLib2 here: [LDLib2 releases](https://git.tysontheember.dev/TysonTheEmber/LDLib2/releases).
 5. Download `guildinvitefix-2.0.5.jar` from [GitHub Releases](https://github.com/TheyCallMeAbstract/GuildInviteFix/releases).
 6. Place all four mod JARs in your `.minecraft/mods/` folder and launch the Fabric 26.2 profile.
 
@@ -84,16 +84,6 @@ Requirements: **JDK 25**.
 ```bash
 ./gradlew build
 ```
-
-LDLib2 resolves from the port author's public Maven repository, which needs no
-credentials. See [CREDITS.md](CREDITS.md) for credits and artifact verification.
-
-## Troubleshooting
-
-- **`Could not find com.lowdragmc.ldlib2:ldlib2-fabric-26.2:<version>`**
-  the version pinned in `gradle.properties` (`ldlib2_version`) is not
-  available from the port author's Maven repository or `mavenLocal()`. Update
-  `ldlib2_version`, or publish a local LDLib2 build.
 
 ## License
 
